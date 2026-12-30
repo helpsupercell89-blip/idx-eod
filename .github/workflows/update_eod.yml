@@ -1,0 +1,32 @@
+name: Update IDX EOD JSON (495+ Emiten)
+
+on:
+  schedule:
+    # Senin-Jumat pukul 10:30 UTC (17:30 WIB / 18:30 WITA, setelah pasar BEI tutup)
+    - cron: "30 10 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-eod:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install yfinance pandas
+      - name: Generate eod_latest.json
+        env:
+          BROKER_API_URL: ${{ secrets.BROKER_API_URL }}
+          BROKER_API_KEY: ${{ secrets.BROKER_API_KEY }}
+        run: python fetch_eod.py
+      - name: Commit & Push eod_latest.json
+        run: |
+          git config user.name "idx-eod-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add eod_latest.json
+          git diff --cached --quiet || git commit -m "Update EOD $(date -u +%Y-%m-%d)"
+          git push
